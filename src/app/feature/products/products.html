@@ -1,0 +1,364 @@
+
+<div class="dashboard-layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">B</div>
+      <span>BoutiqueGest</span>
+    </div>
+
+    <div class="menu-label">MENU PRINCIPAL</div>
+
+    <nav>
+      <a routerLink="/dashboard" class="nav-link">
+        <span>▦</span> Tableau de bord
+      </a>
+      <a routerLink="/categories" class="nav-link">
+        <span>▤</span> Catégories
+      </a>
+      <a routerLink="/products" class="nav-link active">
+        <span>▣</span> Produits
+      </a>
+      <a routerLink="/stock" class="nav-link">
+        <span>⇅</span> Gestion du stock
+      </a>
+      <a routerLink="/sales" class="nav-link">
+        <span>▧</span> Ventes
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="user-avatar">A</div>
+      <div class="user-info">
+        <strong>Administrateur</strong>
+        <small>Gestionnaire</small>
+      </div>
+      <a routerLink="/dashboard" class="logout-icon">↪</a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <h1>Gestion des produits</h1>
+        <p>Gérez le catalogue et les prix de vos produits.</p>
+      </div>
+
+      <button class="primary-button" (click)="openCreate()">
+        + Nouveau produit
+      </button>
+    </header>
+
+    @if (successMessage()) {
+      <div class="success-alert">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage() && !showForm()) {
+      <div class="error-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="summary-grid">
+      <article class="summary-card">
+        <div class="summary-icon green">▣</div>
+        <div>
+          <span>Total produits</span>
+          <strong>{{ products().length }}</strong>
+        </div>
+      </article>
+
+      <article class="summary-card">
+        <div class="summary-icon orange">!</div>
+        <div>
+          <span>Stock faible</span>
+          <strong>{{ lowStockCount() }}</strong>
+        </div>
+      </article>
+
+      <article class="summary-card">
+        <div class="summary-icon blue">✓</div>
+        <div>
+          <span>Produits actifs</span>
+          <strong>{{ activeProductsCount() }}</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="products-card">
+
+      <div class="table-header">
+        <div>
+          <h2>Liste des produits</h2>
+          <p>Consultez et gérez les produits de votre boutique.</p>
+        </div>
+
+        <div class="filters">
+          <input
+            type="search"
+            placeholder="Rechercher un produit..."
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+
+          <select
+            [ngModel]="selectedCategory()"
+            (ngModelChange)="selectedCategory.set($event)"
+          >
+            <option value="">Toutes les catégories</option>
+            @for (category of categories(); track category.id) {
+              <option [value]="category.id">{{ category.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="empty-state">Chargement des produits...</div>
+      } @else if (filteredProducts().length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">▣</div>
+          <h3>Aucun produit trouvé</h3>
+          <p>Ajoutez votre premier produit au catalogue.</p>
+          <button class="primary-button" (click)="openCreate()">
+            Ajouter un produit
+          </button>
+        </div>
+      } @else {
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>PRODUIT</th>
+                <th>CATÉGORIE</th>
+                <th>PRIX D'ACHAT</th>
+                <th>PRIX DE VENTE</th>
+                <th>QUANTITÉ</th>
+                <th>STATUT</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (product of filteredProducts(); track product.id) {
+                <tr>
+                  <td>
+                    <div class="product-name">
+                      <div class="product-icon">▣</div>
+                      <div>
+                        <strong>{{ product.name }}</strong>
+                        <small>{{ product.reference }}</small>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>{{ product.category?.name || '—' }}</td>
+
+                  <td>{{ formatPrice(product.purchase_price) }}</td>
+
+                  <td class="selling-price">
+                    {{ formatPrice(product.selling_price) }}
+                  </td>
+
+                  <td>
+                    <span
+                      class="stock-badge"
+                      [class.low-stock]="product.is_low_stock"
+                    >
+                      {{ product.quantity }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.inactive]="!product.is_active"
+                    >
+                      {{ product.is_active ? 'Actif' : 'Inactif' }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <div class="actions">
+                      <button
+                        class="edit-button"
+                        (click)="openEdit(product)"
+                      >
+                        Modifier
+                      </button>
+
+                      <button
+                        class="delete-button"
+                        (click)="deleteProduct(product)"
+                      >
+                        Supprimer
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+    </section>
+
+    @if (showForm()) {
+      <div class="modal-backdrop" (click)="closeForm()">
+
+        <div class="product-modal" (click)="$event.stopPropagation()">
+
+          <div class="modal-header">
+            <div>
+              <h2>
+                {{ editingId() ? 'Modifier le produit' : 'Nouveau produit' }}
+              </h2>
+              <p>Renseignez les informations du produit.</p>
+            </div>
+
+            <button class="close-button" (click)="closeForm()">×</button>
+          </div>
+
+          @if (errorMessage()) {
+            <div class="error-alert">{{ errorMessage() }}</div>
+          }
+
+          <form (ngSubmit)="saveProduct()">
+
+            <div class="form-grid">
+
+              <div class="form-group">
+                <label for="reference">Référence *</label>
+                <input
+                  id="reference"
+                  type="text"
+                  name="reference"
+                  placeholder="Ex : PROD-001"
+                  [ngModel]="reference()"
+                  (ngModelChange)="reference.set($event)"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="name">Nom du produit *</label>
+                <input
+                  id="name"
+                  type="text"
+                  name="name"
+                  placeholder="Nom du produit"
+                  [ngModel]="name()"
+                  (ngModelChange)="name.set($event)"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="category">Catégorie *</label>
+                <select
+                  id="category"
+                  name="category"
+                  [ngModel]="categoryId()"
+                  (ngModelChange)="categoryId.set($event)"
+                  required
+                >
+                  <option value="">Sélectionner une catégorie</option>
+                  @for (category of categories(); track category.id) {
+                    <option [value]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="purchase">Prix d'achat (FCFA) *</label>
+                <input
+                  id="purchase"
+                  type="number"
+                  name="purchase"
+                  min="0"
+                  step="0.01"
+                  [ngModel]="purchasePrice()"
+                  (ngModelChange)="purchasePrice.set($event)"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="selling">Prix de vente (FCFA) *</label>
+                <input
+                  id="selling"
+                  type="number"
+                  name="selling"
+                  min="0.01"
+                  step="0.01"
+                  [ngModel]="sellingPrice()"
+                  (ngModelChange)="sellingPrice.set($event)"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="min-stock">Seuil minimum *</label>
+                <input
+                  id="min-stock"
+                  type="number"
+                  name="minStock"
+                  min="0"
+                  step="1"
+                  [ngModel]="minStock()"
+                  (ngModelChange)="minStock.set($event)"
+                  required
+                />
+              </div>
+
+            </div>
+
+            <div class="form-group">
+              <label for="description">Description</label>
+              <textarea
+                id="description"
+                name="description"
+                rows="3"
+                placeholder="Description du produit..."
+                [ngModel]="description()"
+                (ngModelChange)="description.set($event)"
+              ></textarea>
+            </div>
+
+            <label class="active-checkbox">
+              <input
+                type="checkbox"
+                [ngModel]="isActive()"
+                (ngModelChange)="isActive.set($event)"
+                name="isActive"
+              />
+              Produit actif
+            </label>
+
+            <div class="modal-actions">
+              <button
+                type="button"
+                class="cancel-button"
+                (click)="closeForm()"
+              >
+                Annuler
+              </button>
+
+              <button
+                type="submit"
+                class="primary-button"
+                [disabled]="saving()"
+              >
+                {{ saving() ? 'Enregistrement...' :
+                  (editingId() ? 'Enregistrer les modifications' : 'Créer le produit') }}
+              </button>
+            </div>
+
+          </form>
+        </div>
+      </div>
+    }
+
+  </main>
+</div>
