@@ -1,0 +1,117 @@
+<div class="login-page">
+  <div class="login-decoration">
+    <div class="decoration-content">
+      <div class="brand-symbol">B</div>
+
+      <h1>BoutiqueGest</h1>
+
+      <p>
+        Gérez votre boutique simplement,
+        efficacement et en toute sérénité.
+      </p>
+
+      <div class="decoration-footer">
+        Gestion des produits · Stock · Ventes
+      </div>
+    </div>
+  </div>
+
+  <div class="login-content">
+    <div class="login-card">
+
+      <div class="mobile-brand">
+        <div class="brand-symbol">B</div>
+        <span>BoutiqueGest</span>
+      </div>
+
+      <div class="welcome-text">
+        <span class="eyebrow">ESPACE ADMINISTRATION</span>
+        <h2>Bienvenue !</h2>
+        <p>Connectez-vous à votre espace de gestion.</p>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="error-alert">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <form [formGroup]="loginForm" (ngSubmit)="submit()">
+
+        <div class="form-group">
+          <label for="email">Adresse e-mail</label>
+
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="admin@boutiquegest.com"
+            autocomplete="username"
+          />
+
+          @if (
+            loginForm.controls.email.touched &&
+            loginForm.controls.email.invalid
+          ) {
+            <small class="field-error">
+              Saisissez une adresse e-mail valide.
+            </small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="password">Mot de passe</label>
+
+          <div class="password-wrapper">
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Votre mot de passe"
+              autocomplete="current-password"
+            />
+
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePassword()"
+              [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+            >
+              {{ showPassword() ? 'Masquer' : 'Afficher' }}
+            </button>
+          </div>
+
+          @if (
+            loginForm.controls.password.touched &&
+            loginForm.controls.password.invalid
+          ) {
+            <small class="field-error">
+              Le mot de passe doit contenir au moins 8 caractères.
+            </small>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="login-button"
+          [disabled]="loading()"
+        >
+          @if (loading()) {
+            <span class="spinner"></span>
+            Connexion en cours...
+          } @else {
+            Se connecter
+            <span>→</span>
+          }
+        </button>
+
+      </form>
+
+      <div class="login-footer">
+        <span>© 2026 BoutiqueGest</span>
+        <span>Gestion intelligente de boutique</span>
+      </div>
+
+    </div>
+  </div>
+</div>

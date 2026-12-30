@@ -1,0 +1,329 @@
+
+<div class="dashboard-layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">B</div>
+      <span>BoutiqueGest</span>
+    </div>
+
+    <div class="menu-label">MENU PRINCIPAL</div>
+
+    <nav>
+      <a routerLink="/dashboard" class="nav-link">
+        <span>▦</span> Tableau de bord
+      </a>
+      <a routerLink="/categories" class="nav-link">
+        <span>▤</span> Catégories
+      </a>
+      <a routerLink="/products" class="nav-link">
+        <span>▣</span> Produits
+      </a>
+      <a routerLink="/stock" class="nav-link active">
+        <span>⇅</span> Gestion du stock
+      </a>
+      <a routerLink="/sales" class="nav-link">
+        <span>▧</span> Ventes
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="user-avatar">A</div>
+      <div class="user-info">
+        <strong>Administrateur</strong>
+        <small>Gestionnaire</small>
+      </div>
+      <a routerLink="/dashboard" class="logout-icon">↪</a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <h1>Gestion du stock</h1>
+        <p>Suivez les approvisionnements et les quantités disponibles.</p>
+      </div>
+
+      <button class="primary-button" (click)="openCreate()">
+        + Nouvel approvisionnement
+      </button>
+    </header>
+
+    @if (successMessage()) {
+      <div class="success-alert">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage() && !showForm()) {
+      <div class="error-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="summary-grid">
+
+      <article class="summary-card">
+        <div class="summary-icon green">⇅</div>
+        <div>
+          <span>Approvisionnements</span>
+          <strong>{{ totalEntries() }}</strong>
+        </div>
+      </article>
+
+      <article class="summary-card">
+        <div class="summary-icon blue">▣</div>
+        <div>
+          <span>Unités approvisionnées</span>
+          <strong>{{ totalUnits() }}</strong>
+        </div>
+      </article>
+
+      <article class="summary-card">
+        <div class="summary-icon orange">!</div>
+        <div>
+          <span>Produits en stock faible</span>
+          <strong>{{ lowStockProducts().length }}</strong>
+        </div>
+      </article>
+
+    </section>
+
+    <section class="stock-card">
+
+      <div class="table-header">
+        <div>
+          <h2>Historique des approvisionnements</h2>
+          <p>Consultez toutes les entrées de marchandises.</p>
+        </div>
+
+        <div class="filters">
+          <input
+            type="search"
+            placeholder="Rechercher un produit..."
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+
+          <select
+            [ngModel]="selectedProduct()"
+            (ngModelChange)="selectedProduct.set($event)"
+          >
+            <option value="">Tous les produits</option>
+            @for (product of products(); track product.id) {
+              <option [value]="product.id">{{ product.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="empty-state">Chargement de l'historique...</div>
+      } @else if (filteredEntries().length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">⇅</div>
+          <h3>Aucun approvisionnement trouvé</h3>
+          <p>Enregistrez votre premier approvisionnement.</p>
+          <button class="primary-button" (click)="openCreate()">
+            Nouvel approvisionnement
+          </button>
+        </div>
+      } @else {
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>PRODUIT</th>
+                <th>QUANTITÉ REÇUE</th>
+                <th>PRIX D'ACHAT</th>
+                <th>DATE</th>
+                <th>ENREGISTRÉ PAR</th>
+                <th>OBSERVATION</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (entry of filteredEntries(); track entry.id) {
+                <tr>
+                  <td>
+                    <div class="product-name">
+                      <div class="product-icon">▣</div>
+                      <div>
+                        <strong>{{ entry.product?.name }}</strong>
+                        <small>{{ entry.product?.reference }}</small>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>
+                    <span class="quantity-badge">
+                      +{{ entry.quantity }}
+                    </span>
+                  </td>
+
+                  <td class="price">
+                    {{ formatPrice(entry.purchase_price) }}
+                  </td>
+
+                  <td>{{ formatDate(entry.entry_date) }}</td>
+
+                  <td>{{ entry.user?.name || '—' }}</td>
+
+                  <td>{{ entry.note || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+    </section>
+
+    @if (lowStockProducts().length > 0) {
+      <section class="stock-alert-card">
+        <div class="alert-heading">
+          <div>
+            <h2>Produits nécessitant un réapprovisionnement</h2>
+            <p>Les quantités sont inférieures ou égales au seuil minimum.</p>
+          </div>
+          <span class="alert-count">{{ lowStockProducts().length }}</span>
+        </div>
+
+        <div class="low-stock-list">
+          @for (product of lowStockProducts(); track product.id) {
+            <div class="low-stock-item">
+              <div>
+                <strong>{{ product.name }}</strong>
+                <small>{{ product.reference }}</small>
+              </div>
+
+              <span>
+                Stock : {{ product.quantity }} / Seuil : {{ product.min_stock }}
+              </span>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (showForm()) {
+      <div class="modal-backdrop" (click)="closeForm()">
+
+        <div class="stock-modal" (click)="$event.stopPropagation()">
+
+          <div class="modal-header">
+            <div>
+              <h2>Nouvel approvisionnement</h2>
+              <p>Enregistrez une entrée de marchandises.</p>
+            </div>
+
+            <button class="close-button" (click)="closeForm()">×</button>
+          </div>
+
+          @if (errorMessage()) {
+            <div class="error-alert">{{ errorMessage() }}</div>
+          }
+
+          <form (ngSubmit)="saveEntry()">
+
+            <div class="form-group">
+              <label for="product">Produit *</label>
+
+              <select
+                id="product"
+                name="product"
+                [ngModel]="productId()"
+                (ngModelChange)="productId.set($event)"
+                required
+              >
+                <option value="">Sélectionner un produit</option>
+                @for (product of products(); track product.id) {
+                  <option [value]="product.id">
+                    {{ product.reference }} — {{ product.name }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="form-grid">
+
+              <div class="form-group">
+                <label for="quantity">Quantité reçue *</label>
+                <input
+                  id="quantity"
+                  type="number"
+                  name="quantity"
+                  min="1"
+                  step="1"
+                  placeholder="Ex : 50"
+                  [ngModel]="quantity()"
+                  (ngModelChange)="quantity.set($event)"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="purchase-price">Prix d'achat unitaire (FCFA) *</label>
+                <input
+                  id="purchase-price"
+                  type="number"
+                  name="purchasePrice"
+                  min="0"
+                  step="0.01"
+                  placeholder="Ex : 300"
+                  [ngModel]="purchasePrice()"
+                  (ngModelChange)="purchasePrice.set($event)"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="entry-date">Date d'approvisionnement *</label>
+                <input
+                  id="entry-date"
+                  type="date"
+                  name="entryDate"
+                  [ngModel]="entryDate()"
+                  (ngModelChange)="entryDate.set($event)"
+                  required
+                />
+              </div>
+
+            </div>
+
+            <div class="form-group">
+              <label for="note">Observation</label>
+              <textarea
+                id="note"
+                name="note"
+                rows="3"
+                placeholder="Ex : Approvisionnement initial..."
+                [ngModel]="note()"
+                (ngModelChange)="note.set($event)"
+              ></textarea>
+            </div>
+
+            <div class="modal-actions">
+              <button
+                type="button"
+                class="cancel-button"
+                (click)="closeForm()"
+              >
+                Annuler
+              </button>
+
+              <button
+                type="submit"
+                class="primary-button"
+                [disabled]="saving()"
+              >
+                {{ saving() ? 'Enregistrement...' : 'Enregistrer l’approvisionnement' }}
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+    }
+
+  </main>
+</div>
