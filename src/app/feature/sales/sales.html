@@ -1,0 +1,302 @@
+
+<div class="dashboard-layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">B</div>
+      <span>BoutiqueGest</span>
+    </div>
+
+    <div class="menu-label">MENU PRINCIPAL</div>
+
+    <nav>
+      <a routerLink="/dashboard" class="nav-link"><span>▦</span> Tableau de bord</a>
+      <a routerLink="/categories" class="nav-link"><span>▤</span> Catégories</a>
+      <a routerLink="/products" class="nav-link"><span>▣</span> Produits</a>
+      <a routerLink="/stock" class="nav-link"><span>⇅</span> Gestion du stock</a>
+      <a routerLink="/sales" class="nav-link active"><span>▧</span> Ventes</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="user-avatar">A</div>
+      <div class="user-info">
+        <strong>Administrateur</strong>
+        <small>Gestionnaire</small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <h1>Gestion des ventes</h1>
+        <p>Enregistrez les transactions et suivez les ventes de votre boutique.</p>
+      </div>
+    </header>
+
+    @if (successMessage()) {
+      <div class="success-alert">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage()) {
+      <div class="error-alert">{{ errorMessage() }}</div>
+    }
+
+    <div class="sales-layout">
+
+      <!-- CRÉATION D'UNE VENTE -->
+      <section class="sale-card">
+        <div class="section-heading">
+          <div>
+            <h2>Nouvelle vente</h2>
+            <p>Ajoutez les produits achetés par le client.</p>
+          </div>
+          <span class="cart-count">{{ cartCount() }} unité(s)</span>
+        </div>
+
+        <div class="add-product">
+          <div class="form-group">
+            <label for="product">Produit disponible</label>
+            <select
+              id="product"
+              [ngModel]="selectedProductId()"
+              (ngModelChange)="selectedProductId.set($event)"
+            >
+              <option value="">Sélectionner un produit</option>
+              @for (product of filteredProducts(); track product.id) {
+                <option [value]="product.id">
+                  {{ product.name }} — Stock : {{ product.quantity }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group quantity-field">
+            <label for="sale-quantity">Quantité</label>
+            <input
+              id="sale-quantity"
+              type="number"
+              min="1"
+              step="1"
+              [ngModel]="selectedQuantity()"
+              (ngModelChange)="selectedQuantity.set($event)"
+            />
+          </div>
+
+          <button class="primary-button add-button" (click)="addToCart()">
+            + Ajouter
+          </button>
+        </div>
+
+        <div class="cart-heading">
+          <h3>Panier de vente</h3>
+          <button class="clear-button" (click)="clearCart()">
+            Vider le panier
+          </button>
+        </div>
+
+        @if (cart().length === 0) {
+          <div class="empty-cart">
+            <div class="empty-icon">▧</div>
+            <strong>Votre panier est vide</strong>
+            <p>Sélectionnez un produit pour commencer une vente.</p>
+          </div>
+        } @else {
+          <div class="cart-table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>PRODUIT</th>
+                  <th>PRIX UNITAIRE</th>
+                  <th>QUANTITÉ</th>
+                  <th>SOUS-TOTAL</th>
+                  <th></th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (item of cart(); track item.product.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ item.product.name }}</strong>
+                      <small>{{ item.product.reference }}</small>
+                    </td>
+
+                    <td>{{ formatPrice(item.product.selling_price) }}</td>
+
+                    <td>
+                      <input
+                        class="quantity-input"
+                        type="number"
+                        min="1"
+                        [max]="item.product.quantity"
+                        [value]="item.quantity"
+                        (change)="changeQuantity(
+                          item.product.id,
+                          +$any($event.target).value
+                        )"
+                      />
+                    </td>
+
+                    <td class="subtotal">
+                      {{ formatPrice(subtotal(item)) }}
+                    </td>
+
+                    <td>
+                      <button
+                        class="remove-button"
+                        title="Retirer du panier"
+                        (click)="removeFromCart(item.product.id)"
+                      >
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <div class="sale-summary">
+          <div class="total-line">
+            <span>Nombre d'articles</span>
+            <strong>{{ cartCount() }}</strong>
+          </div>
+
+          <div class="total-line final-total">
+            <span>Montant total</span>
+            <strong>{{ formatPrice(cartTotal()) }}</strong>
+          </div>
+
+          <div class="form-group payment-field">
+            <label for="payment">Mode de paiement</label>
+            <select
+              id="payment"
+              [ngModel]="paymentMethod()"
+              (ngModelChange)="paymentMethod.set($event)"
+            >
+              <option value="cash">Espèces</option>
+              <option value="wave">Wave</option>
+              <option value="orange_money">Orange Money</option>
+              <option value="card">Carte bancaire</option>
+            </select>
+          </div>
+
+          <button
+            class="checkout-button"
+            (click)="submitSale()"
+            [disabled]="saving() || cart().length === 0"
+          >
+            {{ saving() ? 'Enregistrement...' : '✓ Valider la vente' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- HISTORIQUE -->
+      <section class="history-card">
+        <div class="section-heading">
+          <div>
+            <h2>Ventes récentes</h2>
+            <p>Historique des transactions enregistrées.</p>
+          </div>
+          <span class="history-count">{{ sales().length }}</span>
+        </div>
+
+        @if (loading()) {
+          <div class="empty-cart">Chargement des ventes...</div>
+        } @else if (sales().length === 0) {
+          <div class="empty-cart">Aucune vente enregistrée.</div>
+        } @else {
+          <div class="history-list">
+            @for (sale of sales(); track sale.id) {
+              <button class="history-item" (click)="viewSale(sale)">
+                <div class="sale-icon">▧</div>
+
+                <div class="sale-info">
+                  <strong>{{ sale.reference }}</strong>
+                  <small>{{ formatDate(sale.sale_date) }}</small>
+                  <small>{{ paymentLabel(sale.payment_method) }}</small>
+                </div>
+
+                <div class="sale-amount">
+                  <strong>{{ formatPrice(sale.total_amount) }}</strong>
+                  <small>Voir détails →</small>
+                </div>
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+    </div>
+
+    <!-- DÉTAIL D'UNE VENTE -->
+    @if (selectedSale(); as sale) {
+      <div class="modal-backdrop" (click)="closeSaleDetails()">
+        <div class="sale-modal" (click)="$event.stopPropagation()">
+
+          <div class="modal-header">
+            <div>
+              <h2>Détail de la vente</h2>
+              <p>{{ sale.reference }}</p>
+            </div>
+            <button class="close-button" (click)="closeSaleDetails()">×</button>
+          </div>
+
+          <div class="detail-info">
+            <div>
+              <span>Date</span>
+              <strong>{{ formatDate(sale.sale_date) }}</strong>
+            </div>
+            <div>
+              <span>Mode de paiement</span>
+              <strong>{{ paymentLabel(sale.payment_method) }}</strong>
+            </div>
+            <div>
+              <span>Vendeur</span>
+              <strong>{{ sale.user?.name || '—' }}</strong>
+            </div>
+          </div>
+
+          <h3>Articles vendus</h3>
+
+          @if (sale.items?.length) {
+            <div class="detail-table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>PRODUIT</th>
+                    <th>QTÉ</th>
+                    <th>PRIX</th>
+                    <th>TOTAL</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of sale.items; track item.id) {
+                    <tr>
+                      <td>{{ item.product_name }}</td>
+                      <td>{{ item.quantity }}</td>
+                      <td>{{ formatPrice(item.unit_price) }}</td>
+                      <td>{{ formatPrice(item.subtotal) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p>Aucun détail disponible pour cette vente.</p>
+          }
+
+          <div class="detail-total">
+            <span>Montant total</span>
+            <strong>{{ formatPrice(sale.total_amount) }}</strong>
+          </div>
+
+        </div>
+      </div>
+    }
+
+  </main>
+</div>
