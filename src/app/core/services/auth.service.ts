@@ -17,6 +17,22 @@ export class AuthService {
   private readonly tokenKey = 'boutiquegest_token';
   private readonly userKey = 'boutiquegest_user';
 
+  /**
+   * Retourne le stockage uniquement lorsqu'il est disponible
+   * dans le navigateur.
+   */
+  private getStorage(): Storage | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  }
+
   login(credentials: {
     email: string;
     password: string;
@@ -26,9 +42,15 @@ export class AuthService {
       credentials
     ).pipe(
       tap(response => {
-        localStorage.setItem(this.tokenKey, response.data.token);
+        const storage = this.getStorage();
 
-        localStorage.setItem(
+        if (!storage) {
+          return;
+        }
+
+        storage.setItem(this.tokenKey, response.data.token);
+
+        storage.setItem(
           this.userKey,
           JSON.stringify(response.data.user)
         );
@@ -43,13 +65,28 @@ export class AuthService {
   }
 
   getToken(): string | null {
-    return localStorage.getItem(this.tokenKey);
+    return this.getStorage()?.getItem(this.tokenKey) ?? null;
   }
 
   getUser(): User | null {
-    const user = localStorage.getItem(this.userKey);
+    const storage = this.getStorage();
 
-    return user ? JSON.parse(user) as User : null;
+    if (!storage) {
+      return null;
+    }
+
+    const user = storage.getItem(this.userKey);
+
+    if (!user) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(user) as User;
+    } catch {
+      storage.removeItem(this.userKey);
+      return null;
+    }
   }
 
   isAuthenticated(): boolean {
@@ -57,7 +94,13 @@ export class AuthService {
   }
 
   clearSession(): void {
-    localStorage.removeItem(this.tokenKey);
-    localStorage.removeItem(this.userKey);
+    const storage = this.getStorage();
+
+    if (!storage) {
+      return;
+    }
+
+    storage.removeItem(this.tokenKey);
+    storage.removeItem(this.userKey);
   }
 }
