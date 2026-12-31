@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
 
-import { Login } from './features/auth/login/login';
-import { Dashboard } from './features/dashboard/dashboard';
-import { Categories } from './features/categories/categories';
-import { Products } from './features/products/products';
-import { Stock } from './features/stock/stock';
-import { Sales } from './features/sales/sales';
+import { Login } from './feature/auth/login/login';
+import { Dashboard } from './feature/dashboard/dashboard';
+import { Categories } from './feature/categories/categories';
+import { Products } from './feature/products/products';
+import { Stock } from './feature/stock/stock';
+import { Sales } from './feature/sales/sales';
 import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
